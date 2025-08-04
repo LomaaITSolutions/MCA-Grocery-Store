@@ -13,12 +13,27 @@ const addCategory = async (req, res) => {
     if (isCategoryExist) {
       sendError(res, 400, "Category Already Exist..!!");
     } else {
-      const result = await coludinary.v2.uploader.upload(categoryImage, {
-        folder: "category",
-      });
+      let imageUrl = categoryImage;
+      
+      // Only upload to Cloudinary if it's configured
+      if (process.env.CLOUD_NAME && categoryImage && categoryImage.startsWith('data:')) {
+        try {
+          const result = await coludinary.v2.uploader.upload(categoryImage, {
+            folder: "category",
+          });
+          imageUrl = result.url;
+        } catch (cloudError) {
+          console.log("Cloudinary upload failed, using default image");
+          imageUrl = "https://via.placeholder.com/200x200?text=Category";
+        }
+      } else if (!categoryImage || !categoryImage.startsWith('data:')) {
+        // Use placeholder if no image provided
+        imageUrl = "https://via.placeholder.com/200x200?text=Category";
+      }
+      
       const newCategory = await categoryModel.create({
         categoryName,
-        categoryImage: result.url,
+        categoryImage: imageUrl,
       });
       res.status(201).json({
         success: true,

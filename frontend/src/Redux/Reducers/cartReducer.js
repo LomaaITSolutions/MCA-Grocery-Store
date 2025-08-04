@@ -15,6 +15,7 @@ export const myCartProductReducer = (state = { cartItems: [] }, action) => {
           if (item.id === action.payload.id) {
             item.quantity = action.payload.quantity;
           }
+          return item;
         });
         return {
           ...state,

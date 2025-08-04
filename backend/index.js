@@ -1,11 +1,12 @@
 //Config
 if (process.env.NODE_ENV !== "PRODUCTION") {
-  require("dotenv").config({ path: "backend/.env" });
+  require("dotenv").config({ path: ".env" });
 }
 
 const cloudinary = require("cloudinary");
 const expressFileUpload = require("express-fileupload");
 const express = require("express");
+const cors = require("cors");
 const app = express();
 const path = require("path");
 const bodyParser = require("body-parser");
@@ -17,6 +18,9 @@ const categoryRoute = require("./routes/categoryRoute");
 
 //Body Parser
 app.use(bodyParser.urlencoded({ limit: "200mb", extended: true }));
+
+//CORS
+app.use(cors());
 
 //Cookies Parser
 app.use(cookieParser());
@@ -30,15 +34,16 @@ app.use(express.json());
 app.use(expressFileUpload());
 
 //Config Cloudniary
-cloudinary.config({
-  cloud_name: process.env.CLOUD_NAME,
-  api_key: process.env.CLOUD_API_KEY,
-  api_secret: process.env.CLOUD_API_SECRET_KEY,
-});
-
-app.listen(process.env.PORT, "localHost", () => {
-  console.log(`Server Running At http://localhost:${process.env.PORT}`);
-});
+if (process.env.CLOUD_NAME && process.env.CLOUD_API_KEY && process.env.CLOUD_API_SECRET_KEY) {
+  cloudinary.config({
+    cloud_name: process.env.CLOUD_NAME,
+    api_key: process.env.CLOUD_API_KEY,
+    api_secret: process.env.CLOUD_API_SECRET_KEY,
+  });
+  console.log("Cloudinary configured successfully");
+} else {
+  console.log("Cloudinary credentials not found - running without cloud storage");
+}
 
 //Load Route
 app.use("/api/user", userRoutes);
@@ -51,4 +56,8 @@ app.use(express.static(path.join(__dirname, "../frontend/build")));
 //Access Front End All URL
 app.get("/*", (req, res) => {
   res.sendFile(path.resolve(__dirname, "../frontend/build/index.html"));
+});
+
+app.listen(process.env.PORT, "localhost", () => {
+  console.log(`Server Running At http://localhost:${process.env.PORT}`);
 });
